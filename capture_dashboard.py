@@ -28,7 +28,9 @@ def capture():
             page.evaluate("document.fonts.ready")
             page.wait_for_timeout(1200)
             assert not page.locator('[data-testid="stException"]').count()
-            page.screenshot(path="reports/dashboard.png")
+            top=page.get_by_text("Repeat buyers",exact=True).first.bounding_box()
+            bottom=page.get_by_text("First 7 days",exact=True).first.bounding_box()
+            page.screenshot(path="reports/dashboard.png",clip={"x":45,"y":top["y"]-20,"width":990,"height":bottom["y"]-top["y"]+10})
             browser.close()
     finally:
         process.terminate()

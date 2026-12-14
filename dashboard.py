@@ -1,3 +1,4 @@
+import altair as alt
 import duckdb
 import streamlit as st
 
@@ -11,7 +12,11 @@ with duckdb.connect('store.duckdb',read_only=True) as db:
     a.metric("June buyers who also bought in May", f"{monthly.returning_buyers.iloc[-1]:,}")
     b.metric("Buyers in their first week across cohorts",f"{activations.buyers.sum():,}")
     st.caption("The line counts distinct buyers who also bought in the immediately preceding month.")
-    st.line_chart(monthly,x="m",y="returning_buyers")
+    monthly["Month"]=monthly["m"].dt.strftime("%b")
+    base=alt.Chart(monthly).encode(x=alt.X("Month:O",sort=None,axis=alt.Axis(labelAngle=0,title=None)),y=alt.Y("returning_buyers:Q",axis=alt.Axis(title="Repeat buyers",format=","),scale=alt.Scale(domain=[0,7200])))
+    bars=base.mark_bar(color="#136B67",size=62,cornerRadiusTopLeft=4,cornerRadiusTopRight=4)
+    labels=base.mark_text(dy=-12,fontSize=14,color="#516577").encode(text=alt.Text("returning_buyers:Q",format=","))
+    st.altair_chart((bars+labels).properties(height=290),use_container_width=True,theme=None)
     st.subheader("First 7 days")
     st.dataframe(db.sql("select * from activation order by cohort").df())
     st.subheader("Purchase rate by signup cohort")
