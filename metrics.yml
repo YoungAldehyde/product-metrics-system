@@ -1,0 +1,72 @@
+- name: onboarding
+  owner: Growth
+  grain: one row per signup
+  filters: seven complete days since signup
+  caveats: Repeated events count once and the sequence must be ordered.
+  sql: |
+    with s as (
+      select uid, ts as joined from events
+      where kind='signup' and ts + interval 7 day <= (select cutoff from clock)
+    ), v as (
+      select s.*, min(ts) as viewed from s left join events e using(uid)
+      where kind='view' and ts>=joined and ts<joined+interval 7 day group by all
+    ), c as (
+      select v.*, min(ts) as carted from v join events e using(uid)
+      where kind='add_to_cart' and ts>viewed and ts<joined+interval 7 day group by all
+    ), p as (
+      select c.*, min(ts) as bought from c join events e using(uid)
+      where kind='purchase' and ts>carted and ts<joined+interval 7 day group by all
+    )
+    select s.uid, s.joined, v.viewed, c.carted, p.bought
+    from s left join v using(uid) left join c using(uid) left join p using(uid)
+- name: activation
+  owner: Growth
+  grain: signup month
+  filters: eligible signups from onboarding
+  caveats: The final month may exclude recent signups.
+  sql: |
+    select date_trunc('month',joined) as cohort, count(*) signups,
+           count(viewed) viewers, count(carted) carts, count(bought) buyers,
+           count(bought)/count(*) as rate
+    from onboarding group by 1
+- name: buyer_month
+  owner: Lifecycle
+  grain: user and calendar month
+  filters: purchase events
+  caveats: Does not capture refunds.
+  sql: |
+    select distinct uid, date_trunc('month',ts) as m from events where kind='purchase'
+- name: retention
+  owner: Lifecycle
+  grain: signup cohort and age in months
+  filters: fully observed calendar months
+  caveats: The first month has partial exposure. A missing future month is unobserved.
+  sql: |
+    with eligible as (
+      select uid,date_trunc('month',ts) cohort from events where kind='signup'
+    ), expanded as (
+      select uid,cohort,unnest(generate_series(cohort,
+        (select date_trunc('month',cutoff)-interval 1 month from clock), interval 1 month)) m from eligible
+    )
+    select cohort,date_diff('month',cohort,m) as age,count(*) as people,
+           count(b.uid)/count(*) as rate
+    from expanded e left join buyer_month b using(uid,m) group by 1,2
+- name: repeat_buyers
+  owner: Commerce
+  grain: month
+  filters: purchase in two consecutive months
+  caveats: First month has no preceding history.
+  sql: |
+    select b.m,count(p.uid) as returning_buyers
+    from buyer_month b left join buyer_month p on b.uid=p.uid and b.m=p.m+interval 1 month
+    where b.m>(select min(m) from buyer_month) group by 1
+- name: cancellation
+  owner: Subscriptions
+  grain: calendar month
+  filters: subscription changes
+  caveats: Counts cancellations, not a churn rate.
+  sql: |
+    select date_trunc('month',ts) as m,
+           count(*) filter(where kind='subscription_start') starts,
+           count(*) filter(where kind='subscription_cancel') cancellations
+    from events group by 1
