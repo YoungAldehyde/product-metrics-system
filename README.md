@@ -2,6 +2,10 @@
 
 A product analytics system for an online store. The growth team can see whether shoppers reach checkout in their first week and whether buyers return the next month. The same definitions power the report and the Streamlit dashboard.
 
+**Example finding** — Of 48,041 signups with a complete first week, 21.4% finished the purchase funnel. In June, 6,521 buyers also bought in May. These are different measures. One tracks new customers and the other tracks returning customers.
+
+![Share of each signup cohort purchasing by month](reports/chart.png)
+
 **Start with [the store review](reports/results.md).** It follows 50,000 fictional shoppers across six months. The first question I would ask about a drop in repeat purchases is whether the newest customers had enough time to return.
 
 | Business question | Unit | Denominator |
