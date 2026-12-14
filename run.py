@@ -92,7 +92,7 @@ def main():
     fig,ax = plt.subplots(figsize=(8,4))
     for c,group in r.groupby('cohort'):
         ax.plot(group.age,group.rate*100,marker='o',label=c.strftime('%b'))
-    ax.set(xlabel='Months after signup',ylabel='Purchased (%)',title='Who buys each month?')
+    ax.set(xlabel='Months after signup',ylabel='Purchased (%)',title='Synthetic store | Who buys each month?')
     ax.legend(ncol=3)
     fig.tight_layout()
     fig.savefig(out/'chart.png')
