@@ -1,16 +1,16 @@
 # Are first-time shoppers coming back?
 
-A product analytics system for an online store. The growth team can see whether shoppers reach checkout in their first week and whether buyers return the next month. The same definitions power the report and the Streamlit dashboard.
+**6,521 June buyers also bought in May.** The chart climbs every month. Does that mean customers are becoming more loyal? The store also keeps adding shoppers. A rising count alone cannot answer that question.
 
-**Example finding** — Of 48,041 signups with a complete first week, 21.4% finished the purchase funnel. In June, 6,521 buyers also bought in May. These are different measures. One tracks new customers and the other tracks returning customers.
+![Streamlit dashboard generated from a synthetic store. Monthly repeat buyers and first-week buyers](docs/dashboard.png)
 
-![Share of each signup cohort purchasing by month](reports/chart.png)
+The [store report](reports/results.md) follows 50,000 fictional shoppers for six months. Of the 48,041 signups with a complete first week, 10,297 finished the purchase funnel (21.4%). The first-week rate varies from 21.2% to 21.8% across cohorts. To judge repeat purchases, compare groups at the same age and leave incomplete observation windows out of the comparison.
 
-**Start with [the store review](reports/results.md).** It follows 50,000 fictional shoppers across six months. The first question I would ask about a drop in repeat purchases is whether the newest customers had enough time to return.
+![Synthetic store, share purchasing by month since signup](reports/chart.png)
 
-| Business question | Unit | Denominator |
+| Business question | Measure | Counting rule |
 | --- | --- | --- |
-| How many buyers came back? | Repeat buyers in month M | Count of distinct people buying in M and M−1 |
+| How many buyers came back? | Repeat buyers in a month | Each shopper who bought in both this and the prior month counts once |
 | Where do new shoppers leave? | Ordered steps within 7 days | All signups with a complete 7-day window |
 | Do cohorts keep buying? | Purchase in month k since signup | All signups in that cohort |
 
@@ -30,7 +30,7 @@ python run.py
 python -m pytest -q
 ```
 
-Open [the generated report](reports/results.md) or see the [latest verification run](https://github.com/YoungAldehyde/product-metrics-system/actions). Then run `streamlit run dashboard.py`. The build creates a local DuckDB file. To add a metric, append its definition after its dependencies, add a small expected-output test and follow the [review checklist](docs/changes.md).
+Open [the generated report](reports/results.md) or see the [latest verification run](https://github.com/YoungAldehyde/product-metrics-system/actions). Then run `streamlit run dashboard.py`. The build creates a local DuckDB file. The [dashboard test](test_dashboard.py) compares the displayed counts to SQL results. To recreate the screenshot after building the store, run `python -m playwright install chromium --only-shell`, then `python capture_dashboard.py`. The image is saved to `reports/dashboard.png`. To add a metric, append its definition after its dependencies, add a small expected-output test and follow the [review checklist](docs/changes.md).
 
 ## 한국어 요약
 
